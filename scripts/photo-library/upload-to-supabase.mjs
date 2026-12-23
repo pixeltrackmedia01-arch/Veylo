@@ -1,11 +1,11 @@
-// Upload the demo photos to the PRIVATE Supabase Storage bucket "demo-photos".
+// Upload the vehicle photos to the Supabase Storage bucket.
 //
-// Each photo listed in .demo-photos.json is resized (max 1280 px wide), converted
+// Each photo listed in .photo-library.json is resized (max 1280 px wide), converted
 // to WebP and uploaded with the service role key, so the bucket never needs a
 // public or anonymous policy. Safe to re-run: existing objects are overwritten.
 //
 // Needs in .env.local: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
-// Usage (repo root): node scripts/demo-photos/upload-to-supabase.mjs [--dry-run]
+// Usage (repo root): node scripts/photo-library/upload-to-supabase.mjs [--dry-run]
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -14,7 +14,7 @@ const BUCKET = "demo-photos";
 const CONCURRENCY = 8;
 const dryRun = process.argv.includes("--dry-run");
 
-/** Must stay identical to demoPhotoStorageKey() in src/lib/demo-photos.ts. */
+/** Must stay identical to photoStorageKey() in src/lib/photo-library.ts. */
 export function storageKey(manifestPath) {
   const slug = (s) =>
     s
@@ -23,7 +23,7 @@ export function storageKey(manifestPath) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
-  const parts = manifestPath.replace(/\\/g, "/").replace(/^demo-photos\//, "").split("/");
+  const parts = manifestPath.replace(/\\/g, "/").replace(/^photo-library\//, "").split("/");
   const file = parts.pop() ?? "";
   return [...parts.map(slug), `${slug(file.replace(/\.[^.]+$/, ""))}.webp`].join("/");
 }
@@ -49,7 +49,7 @@ if (!dryRun && (!url || !key)) {
   process.exit(1);
 }
 
-const manifest = JSON.parse(readFileSync(".demo-photos.json", "utf8"));
+const manifest = JSON.parse(readFileSync(".photo-library.json", "utf8"));
 const files = new Map(); // storage key -> local path
 for (const entry of Object.values(manifest)) {
   for (const p of entry.photos) {
