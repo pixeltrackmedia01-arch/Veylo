@@ -147,6 +147,8 @@ export interface VehicleImage {
   alt_text: string;
   attribution: string | null;
   is_placeholder: boolean;
+  /** Hidden images stay in Admin but are never shown on the public site. */
+  is_hidden: boolean;
   sort_order: number;
 }
 

@@ -1,9 +1,14 @@
 import { vehicleImageUrl } from "@/components/shared/vehicle-image";
 import type { VehicleImage } from "@/lib/types";
 
-/** Sort a vehicle's images in place by their admin-set order (main photo first). */
+/** A gallery as visitors see it: hidden images removed, in admin-set order (main photo first). */
+export function visibleImages(images: VehicleImage[] | null | undefined): VehicleImage[] {
+  return (images ?? []).filter((i) => !i.is_hidden).sort((a, b) => a.sort_order - b.sort_order);
+}
+
+/** Replace a vehicle's images, in place, with its public gallery. */
 export function sortImages<T extends { images?: VehicleImage[] | null }>(vehicle: T | null | undefined): T | null | undefined {
-  if (vehicle?.images) vehicle.images.sort((a, b) => a.sort_order - b.sort_order);
+  if (vehicle) vehicle.images = visibleImages(vehicle.images);
   return vehicle;
 }
 
