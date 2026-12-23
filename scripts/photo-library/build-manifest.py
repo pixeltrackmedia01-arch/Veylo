@@ -1,16 +1,13 @@
-"""Build the local-only demo photo manifest (.demo-photos.json).
+"""Build the vehicle photo manifest (.photo-library.json).
 
-Maps each published vehicle slug to photo files, so `npm run dev` with
-LOCAL_DEMO_PHOTOS=true can show them. The photos are never placed in `public/`
-or a production build: the route that serves them 404s in production and
-next.config.mjs / .vercelignore keep demo-photos/ out of deployments.
+Maps each published vehicle slug to its photo files. Upload them afterwards with
+scripts/photo-library/upload-to-supabase.mjs.
 
 Usage (from the repo root):
-  python scripts/demo-photos/build-manifest.py --cars "<Car Images dir>" --bikes "<BikeWale dir>" [--copy]
+  python scripts/photo-library/build-manifest.py --cars "<Car Images dir>" --bikes "<Bike Images dir>" [--copy]
 
-With --copy the picked photos are copied into demo-photos/ (committed to this
-private repo) and the manifest stores repo-relative paths, so a fresh clone
-works without the original folders.
+With --copy the picked photos are copied into photo-library/ and the manifest
+stores repo-relative paths.
 
 Car folders:  <cars>/<Brand>/<Model>/{exterior_,interior_,colour_}*.jpg
 Bike folders: <bikes>/<Brand>/<Model>/NN - <shot>.jpg
@@ -24,8 +21,8 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / ".demo-photos.json"
-COPY_DIR = REPO / "demo-photos"
+OUT = REPO / ".photo-library.json"
+COPY_DIR = REPO / "photo-library"
 MAX_PER_MODEL = 44
 
 # Manufacturer name in the database -> (kind, local brand folder)
@@ -133,7 +130,7 @@ def main():
     ap.add_argument("--cars", required=True, type=Path)
     ap.add_argument("--bikes", required=True, type=Path)
     ap.add_argument("--copy", action="store_true",
-                    help="copy the picked photos into demo-photos/ and store repo-relative paths")
+                    help="copy the picked photos into photo-library/ and store repo-relative paths")
     a = ap.parse_args()
     if a.copy and COPY_DIR.exists():
         shutil.rmtree(COPY_DIR)
@@ -180,7 +177,7 @@ def main():
     total = sum(len(m["photos"]) for m in manifest.values())
     print(f"Wrote {OUT.name}: {len(manifest)} of {len(vehicles)} vehicles, {total} photos.")
     if missing:
-        print(f"No local photos for {len(missing)}:")
+        print(f"No photos for {len(missing)}:")
         for m in missing:
             print("  -", m)
 
