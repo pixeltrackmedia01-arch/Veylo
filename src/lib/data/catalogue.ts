@@ -5,7 +5,7 @@ import { siteConfig } from "@/config/site";
 import { ACTIVE_PUBLIC_STATUSES, progressPercent } from "@/lib/domain/batch-lifecycle";
 import { isSupabaseConfigured } from "@/lib/env";
 import { cachedPublic } from "@/lib/data/public-cache";
-import { applyPhotos, withPhotos } from "@/lib/photo-library";
+import { sortImages } from "@/lib/vehicle-photos";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type {
@@ -85,10 +85,7 @@ function sortVariants(v: VehicleWithRelations) {
 /** Published vehicles enriched with current prices and active batch stats. */
 export const getCatalogue = cache(async (): Promise<CatalogueVehicle[]> => {
   if (!isSupabaseConfigured()) return [];
-  const all = await cachedPublic("catalogue", PUBLIC_TTL_MS, loadCatalogue);
-  // Applied after the cache so the shared cache keeps database images and a
-  // rebuilt photo manifest shows up immediately.
-  return all.map((v) => ({ ...v, images: withPhotos(v.slug, v.images) }));
+  return cachedPublic("catalogue", PUBLIC_TTL_MS, loadCatalogue);
 });
 
 async function loadCatalogue(): Promise<CatalogueVehicle[]> {
@@ -206,7 +203,7 @@ export async function listPublicBatches(opts: { status?: "open" | "active"; limi
   if (error) throw error;
   let rows = ((data ?? []) as BatchWithVehicle[]).filter((b) => b.variant?.vehicle?.status === "published");
   if (opts.category) rows = rows.filter((b) => b.variant.vehicle.category === opts.category);
-  rows.forEach((b) => applyPhotos(b.variant.vehicle));
+  rows.forEach((b) => sortImages(b.variant.vehicle));
   return opts.limit ? rows.slice(0, opts.limit) : rows;
 }
 
@@ -216,7 +213,7 @@ export const getBatchBySlug = cache(async (slug: string): Promise<BatchWithVehic
   const { data } = await supabase.from("batches").select(BATCH_SELECT).eq("slug", slug).maybeSingle();
   const batch = data as BatchWithVehicle | null;
   if (!batch || batch.variant?.vehicle?.status !== "published") return null;
-  applyPhotos(batch.variant.vehicle);
+  sortImages(batch.variant.vehicle);
   return batch;
 });
 

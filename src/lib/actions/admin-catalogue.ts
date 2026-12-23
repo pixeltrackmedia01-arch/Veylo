@@ -276,10 +276,11 @@ export async function uploadVehicleImageAction(formData: FormData): Promise<Acti
   const path = `${vehicleId}/${checked.filename}`;
   const { error: uploadError } = await supabase.storage.from("vehicle-images").upload(path, checked.bytes, { contentType: checked.mime });
   if (uploadError) return fail(uploadError, "Upload failed.");
-  const { count } = await supabase.from("vehicle_images").select("id", { count: "exact", head: true }).eq("vehicle_id", vehicleId);
+  // New uploads go to the end of the gallery.
+  const { data: last } = await supabase.from("vehicle_images").select("sort_order").eq("vehicle_id", vehicleId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
   const { error } = await supabase
     .from("vehicle_images")
-    .insert({ vehicle_id: vehicleId, storage_path: path, alt_text: alt, attribution, is_placeholder: false, sort_order: count ?? 0 });
+    .insert({ vehicle_id: vehicleId, storage_path: path, alt_text: alt, attribution, is_placeholder: false, sort_order: (last?.sort_order ?? -1) + 1 });
   if (error) return fail(error);
   await audit("vehicle_image.uploaded", "vehicle", vehicleId, { path });
   revalidatePath(`/admin/vehicles/${vehicleId}`);
@@ -295,10 +296,42 @@ export async function deleteVehicleImageAction(imageId: string, vehicleId: strin
   const { data: img } = await supabase.from("vehicle_images").select("storage_path").eq("id", imageId).single();
   const { error } = await supabase.from("vehicle_images").delete().eq("id", imageId);
   if (error) return fail(error);
-  if (img?.storage_path) await supabase.storage.from("vehicle-images").remove([img.storage_path]);
+  if (img?.storage_path) {
+    // One file can be shared by several vehicles (e.g. two variants of one model): keep it while any still uses it.
+    const { count } = await supabase.from("vehicle_images").select("id", { count: "exact", head: true }).eq("storage_path", img.storage_path);
+    if (!count) await supabase.storage.from("vehicle-images").remove([img.storage_path]);
+  }
   await audit("vehicle_image.deleted", "vehicle", vehicleId, { imageId });
   revalidatePath(`/admin/vehicles/${vehicleId}`);
+  revalidatePath("/vehicles", "layout");
   return ok("Image removed.");
+}
+
+/** Move an image to the front (main photo) or one place earlier or later in the vehicle's gallery. */
+export async function moveVehicleImageAction(imageId: string, vehicleId: string, to: "first" | "earlier" | "later"): Promise<ActionResult> {
+  const g = await guardAdmin();
+  if (g.error) return g.error;
+  if (!isUuid(imageId) || !isUuid(vehicleId)) return { ok: false, error: "Invalid image." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vehicle_images").select("id, sort_order").eq("vehicle_id", vehicleId).order("sort_order").order("created_at");
+  if (error) return fail(error);
+  const ids = (data ?? []).map((r) => r.id as string);
+  const from = ids.indexOf(imageId);
+  if (from < 0) return { ok: false, error: "Image not found." };
+  const target = to === "first" ? 0 : to === "earlier" ? Math.max(0, from - 1) : Math.min(ids.length - 1, from + 1);
+  if (target === from) return ok("Already there.");
+  ids.splice(target, 0, ...ids.splice(from, 1));
+  // Renumber 0..n-1 and write only the rows whose position changed.
+  const current = new Map((data ?? []).map((r) => [r.id as string, r.sort_order as number]));
+  const changes = ids.map((id, i) => ({ id, i })).filter(({ id, i }) => current.get(id) !== i);
+  for (const { id, i } of changes) {
+    const { error: upError } = await supabase.from("vehicle_images").update({ sort_order: i }).eq("id", id);
+    if (upError) return fail(upError);
+  }
+  await audit("vehicle_image.moved", "vehicle", vehicleId, { imageId, to });
+  revalidatePath(`/admin/vehicles/${vehicleId}`);
+  revalidatePath("/vehicles", "layout");
+  return ok(to === "first" ? "Set as main photo." : "Image moved.");
 }
 
 // --- Batches -----------------------------------------------------------------

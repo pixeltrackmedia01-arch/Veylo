@@ -26,7 +26,7 @@ import { faqJsonLd, toFaqItems } from "@/lib/faq";
 import { formatDate, formatPriceLakh, timeRemaining } from "@/lib/format";
 import { breadcrumbJsonLd, brandDescription, brandTitle, modelDescription, modelTitle, SEO_YEAR } from "@/lib/seo";
 import { FUEL_LABELS } from "@/lib/domain/car-labels";
-import { colourPhotos as getColourPhotos } from "@/lib/photo-library";
+import { colourPhotos as getColourPhotos } from "@/lib/vehicle-photos";
 import { toNumber } from "@/lib/types";
 import { buildVehicleOverview } from "@/lib/vehicle-overview";
 
@@ -126,7 +126,7 @@ export default async function CarPage({ params }: Params) {
 
   // Show only the colours that have a real photo;
   // otherwise (no photos for this car) keep every colour with the illustration.
-  const colourPhotos = getColourPhotos(car.slug, (car.colours ?? []).map((c) => c.name));
+  const colourPhotos = getColourPhotos(car.images, (car.colours ?? []).map((c) => c.name));
   const withPhoto = (car.colours ?? []).filter((c) => colourPhotos[c.name]);
   const pickerColours = withPhoto.length ? withPhoto : (car.colours ?? []);
 

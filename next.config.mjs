@@ -58,9 +58,6 @@ const nextConfig = {
       ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
       : [],
   },
-  // Photo originals are served from Supabase Storage; only the photo list is bundled.
-  outputFileTracingExcludes: { "/**": ["photo-library/**"] },
-  outputFileTracingIncludes: { "/**": [".photo-library.json"] },
   experimental: {
     serverActions: {
       // Quotation documents and sale evidence are uploaded through Server Actions.
