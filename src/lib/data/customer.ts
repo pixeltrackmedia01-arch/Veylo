@@ -1,6 +1,6 @@
 import "server-only";
 
-import { applyPhotos } from "@/lib/photo-library";
+import { sortImages } from "@/lib/vehicle-photos";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Batch,
@@ -43,7 +43,7 @@ export async function getMyMemberships(userId: string) {
     .order("joined_at", { ascending: false });
   if (error) throw error;
   const rows = (data ?? []) as unknown as MembershipWithBatch[];
-  rows.forEach((m) => applyPhotos(m.batch?.variant?.vehicle));
+  rows.forEach((m) => sortImages(m.batch?.variant?.vehicle));
   return rows;
 }
 
