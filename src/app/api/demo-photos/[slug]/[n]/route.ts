@@ -24,8 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   if (!photo) return new Response("Not found (no such photo in the list)", { status: 404 });
 
   if (mode === "storage") {
-    // Private bucket: hand out a short-lived signed URL. Only visitors who got
-    // past the deployment's password protection can reach this route.
+    // Private bucket: hand out a short-lived signed URL.
     const admin = createAdminClient();
     if (!admin) return new Response("Demo photo storage is not configured (SUPABASE_SERVICE_ROLE_KEY missing)", { status: 503 });
     const key = demoPhotoStorageKey(photo.path);

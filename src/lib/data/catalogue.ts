@@ -87,7 +87,7 @@ export const getCatalogue = cache(async (): Promise<CatalogueVehicle[]> => {
   if (!isSupabaseConfigured()) return [];
   const all = await cachedPublic("catalogue", PUBLIC_TTL_MS, loadCatalogue);
   // Applied after the cache so the shared cache keeps database images and a
-  // rebuilt demo manifest shows up immediately (development only).
+  // rebuilt photo manifest shows up immediately.
   return demoPhotosEnabled() ? all.map((v) => ({ ...v, images: withDemoPhotos(v.slug, v.images) })) : all;
 });
 

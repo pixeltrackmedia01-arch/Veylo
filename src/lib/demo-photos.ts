@@ -5,19 +5,19 @@ import path from "node:path";
 import type { VehicleImage } from "@/lib/types";
 
 /**
- * Demo photos (reference photos for the school-project demo).
+ * Vehicle photo library.
  *
  * `.demo-photos.json` (built by scripts/demo-photos/build-manifest.py) maps each
  * vehicle slug to photos in demo-photos/. They are served by
  * /api/demo-photos/[slug]/[n] in one of two modes:
  *
+ * - "storage": the default in production (every deployment, public included).
+ *              Redirects to a short-lived signed URL in the Supabase bucket
+ *              "demo-photos" (uploaded by upload-to-supabase.mjs). Needs
+ *              SUPABASE_SERVICE_ROLE_KEY. Set DEMO_PHOTOS_STORAGE=false to turn
+ *              the library off and show only the database images.
  * - "local":   `next dev` with LOCAL_DEMO_PHOTOS=true reads the files from disk.
- * - "storage": DEMO_PHOTOS_STORAGE=true (set only on a password-protected
- *              deployment) redirects to a short-lived signed URL in the PRIVATE
- *              Supabase bucket "demo-photos" (uploaded by upload-to-supabase.mjs).
- *
- * With neither flag set (the default, including every public deployment) the
- * feature is off and vehicles show their database images.
+ *              In development, DEMO_PHOTOS_STORAGE=true uses the bucket instead.
  */
 interface DemoManifest {
   [slug: string]: { vehicleId: string; name: string; photos: { path: string; label: string }[] };
@@ -30,8 +30,10 @@ export const DEMO_PHOTOS_BUCKET = "demo-photos";
 let cached: { mtimeMs: number; data: DemoManifest | null } | undefined;
 
 export function demoPhotosMode(): "off" | "local" | "storage" {
-  if (process.env.DEMO_PHOTOS_STORAGE === "true") return "storage";
-  if (process.env.NODE_ENV !== "production" && process.env.LOCAL_DEMO_PHOTOS === "true") return "local";
+  const storage = process.env.DEMO_PHOTOS_STORAGE;
+  if (storage === "false") return "off";
+  if (process.env.NODE_ENV === "production" || storage === "true") return "storage";
+  if (process.env.LOCAL_DEMO_PHOTOS === "true") return "local";
   return "off";
 }
 
@@ -79,7 +81,7 @@ export function getDemoManifest(): DemoManifest | null {
   return data;
 }
 
-/** The vehicle's local demo photos when enabled and available; otherwise its own images. */
+/** The vehicle's library photos when enabled and available; otherwise its own images. */
 export function withDemoPhotos(slug: string, images: VehicleImage[]): VehicleImage[] {
   const entry = getDemoManifest()?.[slug];
   if (!entry?.photos.length) return images;
@@ -90,7 +92,7 @@ export function withDemoPhotos(slug: string, images: VehicleImage[]): VehicleIma
     storage_path: null,
     external_url: `/api/demo-photos/${encodeURIComponent(slug)}/${i}`,
     alt_text: i === 0 ? entry.name : `${entry.name} — ${p.label}`,
-    attribution: "Local demo photo (not published)",
+    attribution: null,
     is_placeholder: false,
     sort_order: i,
   }));
@@ -106,8 +108,8 @@ function colourKey(name: string) {
 }
 
 /**
- * Local colour photos (files named `colour_*`) matched to the vehicle's paint
- * names, as { colourName: url }. Empty unless demo photos are enabled.
+ * Library colour photos (files named `colour_*`) matched to the vehicle's paint
+ * names, as { colourName: url }. Empty when the photo library is off.
  */
 export function demoColourPhotos(slug: string, colourNames: string[]): Record<string, string> {
   const entry = getDemoManifest()?.[slug];
