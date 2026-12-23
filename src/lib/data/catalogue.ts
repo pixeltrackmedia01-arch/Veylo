@@ -5,7 +5,7 @@ import { siteConfig } from "@/config/site";
 import { ACTIVE_PUBLIC_STATUSES, progressPercent } from "@/lib/domain/batch-lifecycle";
 import { isSupabaseConfigured } from "@/lib/env";
 import { cachedPublic } from "@/lib/data/public-cache";
-import { sortImages } from "@/lib/vehicle-photos";
+import { sortImages, visibleImages } from "@/lib/vehicle-photos";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import type {
@@ -78,7 +78,7 @@ export const getActiveCities = cache(async (): Promise<City[]> => {
 
 function sortVariants(v: VehicleWithRelations) {
   v.variants = (v.variants ?? []).filter((x) => x.status === "published").sort((a, b) => a.sort_order - b.sort_order);
-  v.images = (v.images ?? []).sort((a, b) => a.sort_order - b.sort_order);
+  v.images = visibleImages(v.images);
   return v;
 }
 

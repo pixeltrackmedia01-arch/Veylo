@@ -307,31 +307,34 @@ export async function deleteVehicleImageAction(imageId: string, vehicleId: strin
   return ok("Image removed.");
 }
 
-/** Move an image to the front (main photo) or one place earlier or later in the vehicle's gallery. */
-export async function moveVehicleImageAction(imageId: string, vehicleId: string, to: "first" | "earlier" | "later"): Promise<ActionResult> {
+/** Save a vehicle's gallery order. `imageIds` lists all its images, first = main photo. */
+export async function reorderVehicleImagesAction(vehicleId: string, imageIds: string[]): Promise<ActionResult> {
+  const g = await guardAdmin();
+  if (g.error) return g.error;
+  if (!isUuid(vehicleId) || !Array.isArray(imageIds) || imageIds.length > 1000 || !imageIds.every(isUuid)) {
+    return { ok: false, error: "Invalid image order." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reorder_vehicle_images", { p_vehicle_id: vehicleId, p_ids: imageIds });
+  if (error) return fail(error);
+  await audit("vehicle_image.reordered", "vehicle", vehicleId, { main: imageIds[0] });
+  revalidatePath(`/admin/vehicles/${vehicleId}`);
+  revalidatePath("/vehicles", "layout");
+  return ok("Order saved.");
+}
+
+/** Hide an image from the public site (it stays in Admin and storage), or show it again. */
+export async function setVehicleImageHiddenAction(imageId: string, vehicleId: string, hidden: boolean): Promise<ActionResult> {
   const g = await guardAdmin();
   if (g.error) return g.error;
   if (!isUuid(imageId) || !isUuid(vehicleId)) return { ok: false, error: "Invalid image." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("vehicle_images").select("id, sort_order").eq("vehicle_id", vehicleId).order("sort_order").order("created_at");
+  const { error } = await supabase.from("vehicle_images").update({ is_hidden: hidden }).eq("id", imageId).eq("vehicle_id", vehicleId);
   if (error) return fail(error);
-  const ids = (data ?? []).map((r) => r.id as string);
-  const from = ids.indexOf(imageId);
-  if (from < 0) return { ok: false, error: "Image not found." };
-  const target = to === "first" ? 0 : to === "earlier" ? Math.max(0, from - 1) : Math.min(ids.length - 1, from + 1);
-  if (target === from) return ok("Already there.");
-  ids.splice(target, 0, ...ids.splice(from, 1));
-  // Renumber 0..n-1 and write only the rows whose position changed.
-  const current = new Map((data ?? []).map((r) => [r.id as string, r.sort_order as number]));
-  const changes = ids.map((id, i) => ({ id, i })).filter(({ id, i }) => current.get(id) !== i);
-  for (const { id, i } of changes) {
-    const { error: upError } = await supabase.from("vehicle_images").update({ sort_order: i }).eq("id", id);
-    if (upError) return fail(upError);
-  }
-  await audit("vehicle_image.moved", "vehicle", vehicleId, { imageId, to });
+  await audit(hidden ? "vehicle_image.hidden" : "vehicle_image.shown", "vehicle", vehicleId, { imageId });
   revalidatePath(`/admin/vehicles/${vehicleId}`);
   revalidatePath("/vehicles", "layout");
-  return ok(to === "first" ? "Set as main photo." : "Image moved.");
+  return ok(hidden ? "Hidden from the website." : "Shown on the website.");
 }
 
 // --- Batches -----------------------------------------------------------------

@@ -1,15 +1,15 @@
-import { ArrowLeft, ArrowRight, ExternalLink, Star, Trash2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ImageUploadForm, PriceForm, VariantForm, VehicleForm } from "@/components/admin/catalogue-forms";
+import { VehicleImagesManager } from "@/components/admin/vehicle-images-manager";
 import { ActionButton } from "@/components/shared/action-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DemoBadge, StatusBadge } from "@/components/shared/status-badge";
-import { VehicleImage } from "@/components/shared/vehicle-image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { deleteVehicleImageAction, moveVehicleImageAction, retirePriceAction, setVehicleStatusAction } from "@/lib/actions/admin-catalogue";
+import { retirePriceAction, setVehicleStatusAction } from "@/lib/actions/admin-catalogue";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatINR } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -183,42 +183,7 @@ export default async function AdminVehiclePage({ params }: { params: Promise<{ i
       <Card>
         <CardHeader><CardTitle>Images</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {vehicle.images.length} image{vehicle.images.length === 1 ? "" : "s"}, shown on the site in this order. The first is the main photo. Use only images you have rights to.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {vehicle.images.map((img, i) => (
-              <div key={img.id} className="overflow-hidden rounded-xl border">
-                <div className="relative">
-                  <VehicleImage image={img} category={vehicle.category} bodyType={vehicle.body_type} alt={img.alt_text} className="aspect-[16/10]" sizes="33vw" />
-                  {i === 0 ? <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">Main photo</span> : null}
-                </div>
-                <div className="flex items-center justify-between gap-2 p-2 text-xs">
-                  <span className="truncate text-muted-foreground" title={img.attribution ?? img.alt_text}>{img.attribution ?? img.alt_text}</span>
-                  <div className="flex shrink-0 items-center">
-                    {i > 0 ? (
-                      <>
-                        <ActionButton size="icon-sm" variant="ghost" aria-label="Make main photo" title="Make main photo" action={moveVehicleImageAction.bind(null, img.id, vehicle.id, "first")}>
-                          <Star />
-                        </ActionButton>
-                        <ActionButton size="icon-sm" variant="ghost" aria-label="Move earlier" title="Move earlier" action={moveVehicleImageAction.bind(null, img.id, vehicle.id, "earlier")}>
-                          <ArrowLeft />
-                        </ActionButton>
-                      </>
-                    ) : null}
-                    {i < vehicle.images.length - 1 ? (
-                      <ActionButton size="icon-sm" variant="ghost" aria-label="Move later" title="Move later" action={moveVehicleImageAction.bind(null, img.id, vehicle.id, "later")}>
-                        <ArrowRight />
-                      </ActionButton>
-                    ) : null}
-                    <ActionButton size="icon-sm" variant="ghost" aria-label="Delete image" title="Delete image" action={deleteVehicleImageAction.bind(null, img.id, vehicle.id)} confirm={{ title: "Delete this image?", destructive: true, confirmLabel: "Delete" }}>
-                      <Trash2 />
-                    </ActionButton>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <VehicleImagesManager vehicleId={vehicle.id} images={vehicle.images} category={vehicle.category} bodyType={vehicle.body_type} />
           <ImageUploadForm vehicleId={vehicle.id} />
         </CardContent>
       </Card>
