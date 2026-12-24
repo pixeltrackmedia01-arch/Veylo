@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import type { CSSProperties } from "react";
+import { NavigationLoader } from "@/components/layout/navigation-loader";
 import { Toaster } from "@/components/shared/toaster";
 import { siteConfig } from "@/config/site";
 import { getSiteUrl, isNoIndexSite } from "@/lib/env";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        <NavigationLoader />
         <Toaster />
       </body>
     </html>
