@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { announceNavigation } from "@/lib/navigation-loading";
 
 /** Header search for cars by brand or model; press "/" anywhere to focus it. */
 export function HeaderSearch() {
@@ -28,7 +29,9 @@ export function HeaderSearch() {
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        router.push(q.trim() ? `/cars?q=${encodeURIComponent(q.trim())}` : "/cars");
+        const href = q.trim() ? `/cars?q=${encodeURIComponent(q.trim())}` : "/cars";
+        announceNavigation(href);
+        router.push(href);
         ref.current?.blur();
       }}
       className="group relative hidden md:block"

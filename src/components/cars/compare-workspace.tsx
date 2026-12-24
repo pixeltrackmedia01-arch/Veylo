@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type ComparePick, compareHref } from "@/lib/compare-href";
+import { announceNavigation } from "@/lib/navigation-loading";
 import { cn } from "@/lib/utils";
 
 export type WorkspaceCar = {
@@ -111,7 +112,11 @@ export function CompareWorkspace({
   const [onlyDiff, setOnlyDiff] = useState(false);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const taken = new Set(picks.map((p) => p.slug));
-  const go = (next: ComparePick[]) => router.push(compareHref(next), { scroll: false });
+  const go = (next: ComparePick[]) => {
+    const href = compareHref(next);
+    announceNavigation(href);
+    router.push(href, { scroll: false });
+  };
   const n = cars.length;
   const grid = { gridTemplateColumns: `minmax(150px, 220px) repeat(${Math.max(n, 1)}, minmax(150px, 1fr))` };
   const slots = Array.from({ length: MAX }, (_, i) => cars[i] ?? null);

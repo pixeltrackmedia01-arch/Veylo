@@ -165,3 +165,20 @@
     animation: none;
   }
 }
+
+/* Page loader (components/layout/navigation-loader.tsx). The delay keeps it from flashing on fast pages. */
+@keyframes nav-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nav-loader-bar { from { transform: scaleX(0); } to { transform: scaleX(0.95); } }
+@keyframes nav-loader-bounce { 50% { transform: translateY(-1.2px); } }
+@keyframes nav-loader-road { to { stroke-dashoffset: 24; } }
+.nav-loader { animation: nav-loader-in 150ms ease-out 150ms both; }
+.nav-loader-bar { animation: nav-loader-bar 8s cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+.nav-loader-wheel { animation: nav-loader-spin 600ms linear infinite; }
+.nav-loader-body { animation: nav-loader-bounce 400ms ease-in-out infinite; }
+.nav-loader-road { animation: nav-loader-road 350ms linear infinite; }
+@keyframes nav-loader-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .nav-loader-wheel,
+  .nav-loader-body,
+  .nav-loader-road { animation: none; }
+}
